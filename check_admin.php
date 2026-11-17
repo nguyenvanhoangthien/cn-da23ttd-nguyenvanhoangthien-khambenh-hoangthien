@@ -1,16 +1,8 @@
 <?php
+// Kiểm tra đăng nhập admin
 session_start();
-
-// Kiểm tra đăng nhập
-if (!isset($_SESSION['username'])) {
-    header("Location: login.html");
-    exit();
-}
-
-// Kiểm tra quyền admin
-if (!isset($_SESSION['role']) || $_SESSION['role'] != 'admin') {
-    header("Location: index.php");
-    exit();
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+    header("Location: /CN/login.php");
     exit();
 }
 ?>

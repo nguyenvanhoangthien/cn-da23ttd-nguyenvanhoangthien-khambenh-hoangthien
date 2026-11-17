@@ -1,58 +1,58 @@
 <?php
-// Kết nối database
 require_once 'ketnoi.php';
 
-// Kiểm tra kết nối
-if (!$conn) {
-    die("Lỗi kết nối database: " . mysqli_connect_error());
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: register.html");
+    exit();
 }
 
-// Kiểm tra dữ liệu POST
-if (!isset($_POST['username']) || !isset($_POST['password'])) {
-    die("Vui lòng điền đầy đủ thông tin!");
-}
+$fullname  = mysqli_real_escape_string($conn, trim($_POST['fullname']));
+$username  = mysqli_real_escape_string($conn, trim($_POST['username']));
+$email     = mysqli_real_escape_string($conn, trim($_POST['email']));
+$phone     = mysqli_real_escape_string($conn, trim($_POST['phone'] ?? ''));
+$gender    = mysqli_real_escape_string($conn, $_POST['gender'] ?? 'Nam');
+$ngaysinh  = !empty($_POST['ngaysinh']) ? mysqli_real_escape_string($conn, $_POST['ngaysinh']) : NULL;
+$password  = $_POST['password'];
+$confirm   = $_POST['confirm_password'];
+$role      = in_array($_POST['role'], ['benhnhan','bacsi']) ? $_POST['role'] : 'benhnhan';
 
-// Lấy dữ liệu từ form
-$username = mysqli_real_escape_string($conn, $_POST['username']);
-$password = $_POST['password'];
-$confirm_password = $_POST['confirm_password'];
-$email = mysqli_real_escape_string($conn, $_POST['email']);
-$fullname = mysqli_real_escape_string($conn, $_POST['fullname']);
-
-// Kiểm tra mật khẩu khớp
-if ($password !== $confirm_password) {
+// Validate
+if ($password !== $confirm) {
     header("Location: register.html?error=password_mismatch");
     exit();
 }
 
-// Kiểm tra username đã tồn tại
-$check_sql = "SELECT * FROM users WHERE username = '$username'";
-$check_result = mysqli_query($conn, $check_sql);
-
-// Kiểm tra lỗi query
-if (!$check_result) {
-    die("Lỗi SQL: " . mysqli_error($conn) . "<br>Có thể bảng 'users' chưa được tạo. Vui lòng chạy file create_users_table.sql");
-}
-
-if (mysqli_num_rows($check_result) > 0) {
-    header("Location: register.html?error=username_exists");
+if (strlen($password) < 6) {
+    header("Location: register.html?error=short_password");
     exit();
 }
 
-// Mã hóa mật khẩu
-$hashed_password = MD5($password);
+// Kiểm tra username đã tồn tại
+$check = mysqli_query($conn, "SELECT id FROM users WHERE username = '$username' OR email = '$email'");
+if (mysqli_num_rows($check) > 0) {
+    header("Location: register.html?error=exists");
+    exit();
+}
 
-// Thêm user mới
-$sql = "INSERT INTO users (username, password, email, fullname, role) 
-        VALUES ('$username', '$hashed_password', '$email', '$fullname', 'teacher')";
+$hashed = MD5($password);
+$ngaysinh_sql = $ngaysinh ? "'$ngaysinh'" : "NULL";
+
+$sql = "INSERT INTO users (username, password, email, fullname, phone, gender, ngaysinh, role)
+        VALUES ('$username', '$hashed', '$email', '$fullname', '$phone', '$gender', $ngaysinh_sql, '$role')";
 
 if (mysqli_query($conn, $sql)) {
-    header("Location: login.html?success=1");
-    exit();
+    $new_id = mysqli_insert_id($conn);
+
+    // Nếu đăng ký bác sĩ, tạo bản ghi trong bảng bacsi
+    if ($role === 'bacsi') {
+        mysqli_query($conn, "INSERT INTO bacsi (user_id, xac_thuc) VALUES ($new_id, 'cho_duyet')");
+    }
+
+    header("Location: /CN/login.php?success=1");
 } else {
-    header("Location: register.html?error=1");
-    exit();
+    header("Location: register.html?error=db");
 }
 
 mysqli_close($conn);
+exit();
 ?>
