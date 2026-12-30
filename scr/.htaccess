@@ -1,0 +1,39 @@
+RewriteEngine On
+
+# Deny repository metadata, environment files, SQL dumps and local config/backups.
+RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,NC,L]
+RewriteRule "(^|/)[^/]+\.sql(?:\.gz)?$" - [F,NC,L]
+RewriteRule "(^|/)(?:config\.local\.php|[^/]+\.(?:bak|log|ini))$" - [F,NC,L]
+
+# Preserve established PHP URLs while dispatching requests through the MVC front controller.
+RewriteRule ^$ public/index.php [QSA,L]
+RewriteRule ^admin/$ public/index.php?url=admin/dashboard [QSA,L]
+RewriteRule ^bacsi/$ public/index.php?url=doctor/dashboard [QSA,L]
+RewriteRule ^index\.php$ public/index.php [QSA,L]
+RewriteRule ^(login|register|logout)\.php$ public/index.php?url=auth/$1 [QSA,L]
+RewriteRule ^(bac-si-detail|danh-gia|dat-lich|ho-so-benh-an|lich-hen|tim-bac-si|video-call)\.php$ public/index.php?url=patient/$1 [QSA,L]
+RewriteRule ^payment\.php$ public/index.php?url=patient/thanh-toan [QSA,L]
+RewriteRule ^profile\.php$ public/index.php?url=shared/profile [QSA,L]
+RewriteRule ^payment-return\.php$ public/index.php?url=payment/return [QSA,L]
+RewriteRule ^payment-sandbox-create\.php$ public/index.php?url=payment/sandbox-create [QSA,L]
+RewriteRule ^admin/index\.php$ public/index.php?url=admin/dashboard [QSA,L]
+RewriteRule ^admin/bacsi\.php$ public/index.php?url=admin/bac-si [QSA,L]
+RewriteRule ^admin/(benh-nhan|doanh-thu|invoice|thanh-toan)\.php$ public/index.php?url=admin/$1 [QSA,L]
+RewriteRule ^admin/chuyenkhoa\.php$ public/index.php?url=admin/chuyen-khoa [QSA,L]
+RewriteRule ^bacsi/index\.php$ public/index.php?url=doctor/dashboard [QSA,L]
+RewriteRule ^bacsi/(ho-so|khung-gio|lich-hen)\.php$ public/index.php?url=doctor/$1 [QSA,L]
+RewriteRule ^bacsi/ke-don-thuoc\.php$ public/index.php?url=doctor/ke-don [QSA,L]
+RewriteRule ^api/(booking-slots|payment-status|vnpay-ipn)\.php$ public/index.php?url=api/$1 [QSA,L]
+
+# Route MVC-style paths without matching legacy files or static assets.
+RewriteRule ^(auth/(login|register|logout)|api/(booking-slots|payment-status|notification-read|vnpay-ipn)|payment/(return|sandbox-create)|patient/(dashboard|tim-bac-si|bac-si-detail|dat-lich|lich-hen|thanh-toan|phieu-thanh-toan|ho-so-benh-an|danh-gia|video-call)|shared/profile|doctor/(dashboard|lich-hen|ke-don|khung-gio|ho-so)|admin/(dashboard|bac-si|benh-nhan|chuyen-khoa|doanh-thu|thanh-toan|invoice))/?$ public/index.php?url=$1 [QSA,L]
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)^(\.env.*|\.git.*|.*\.sql(\.gz)?|config\.local\.php|.*\.(bak|log|ini))$">
+        Require all denied
+    </FilesMatch>
+</IfModule>

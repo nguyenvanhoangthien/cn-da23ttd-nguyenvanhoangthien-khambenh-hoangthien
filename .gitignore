@@ -13,3 +13,8 @@
 *.sql.gz
 
 config.local.php
+
+/dist/
+/scr/vendor/
+/scr/node_modules/
+/.vscode/

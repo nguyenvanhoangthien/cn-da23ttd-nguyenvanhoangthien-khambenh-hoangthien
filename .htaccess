@@ -1,0 +1,5 @@
+RewriteEngine On
+RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,NC,L]
+RewriteRule ^(?:setup|progress-report|thesis|refs|dist)(?:/|$) - [F,NC,L]
+RewriteRule ^$ scr/public/index.php [L]
+RewriteRule ^(?!scr(?:/|$))(.*)$ scr/$1 [L]
